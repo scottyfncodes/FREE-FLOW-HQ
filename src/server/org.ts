@@ -1,7 +1,10 @@
 import 'server-only'
 import { randomUUID } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { withOrg, type Tx } from '@/lib/db'
 import { DEFAULT_TEMPLATES } from '@/lib/domain'
+import { putFile } from '@/lib/storage'
 
 /** Opens a company with neutral defaults. No price, rate, phone number or policy is made up. */
 export async function createOrganization(o: { name: string; tz: string; userId: string; demo?: boolean }): Promise<string> {
@@ -16,6 +19,16 @@ export async function createOrganization(o: { name: string; tz: string; userId: 
       await tx`insert into message_templates (org_id, kind, name, subject, body, sort) values (${orgId}, ${t.kind}, ${t.name}, ${t.subject}, ${t.body}, ${i})`
   })
   return orgId
+}
+
+const BRANDS: Record<string, string> = { 'free-flow-gutters': '#6FC9D6' }
+/** Puts a company's prepared logo and color on its paperwork from the first day. */
+export async function applyBrand(tx: Tx, orgId: string, brand: string) {
+  if (!(brand in BRANDS)) return
+  const png = await readFile(path.join(process.cwd(), 'db/brand', `${brand}.png`)), key = `${orgId}/${randomUUID()}.png`
+  await putFile(key, png, 'image/png')
+  const [f] = await tx<{ id: string }>`insert into files (org_id, storage_key, name, mime, size, kind) values (${orgId}, ${key}, 'Logo.png', 'image/png', ${png.length}, 'logo') returning id`
+  await tx`update business_settings set logo_file_id = ${f.id}, brand_color = ${BRANDS[brand]}`
 }
 
 export async function nextNumber(tx: Tx, orgId: string, kind: 'estimate' | 'job' | 'invoice'): Promise<number> {

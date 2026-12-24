@@ -7,7 +7,7 @@ import { withOrg, withoutOrg } from '@/lib/db'
 import { email, text } from '@/lib/fields'
 import { Problem, type Result } from '@/lib/problem'
 import { clientIp, endSession, startSession } from '@/lib/session'
-import { createOrganization } from '@/server/org'
+import { applyBrand, createOrganization } from '@/server/org'
 
 const password = z.string({ error: 'Choose a password' }).min(10, 'Use at least 10 characters').max(200)
 const tooMany = 'Too many tries. Wait 15 minutes and try again.'
@@ -57,7 +57,11 @@ export async function join(raw: unknown): Promise<Result<{ code: string; next: s
     if (inv?.kind === 'member') {
       orgId = inv.org_id
       await withOrg(orgId, userId, (tx) => tx`insert into memberships (org_id, user_id, role) values (${orgId}, ${userId}, ${inv.role})`)
-    } else orgId = await createOrganization({ name: company!, tz: tzOk(v.tz) ? v.tz : 'UTC', userId })
+    } else {
+      orgId = await createOrganization({ name: company!, tz: tzOk(v.tz) ? v.tz : 'UTC', userId })
+      // The account is already open, so a storage hiccup here only means adding the logo by hand.
+      if (inv?.brand) await withOrg(orgId, userId, (tx) => applyBrand(tx, orgId, inv.brand)).catch((e) => console.error('brand', e))
+    }
     await startSession(userId, orgId)
     return { ok: true, data: { code, next: inv?.role === 'crew' ? '/schedule' : '/' } }
   } catch (e) { return failure(e) }

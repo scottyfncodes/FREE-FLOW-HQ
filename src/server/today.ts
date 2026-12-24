@@ -11,6 +11,8 @@ export interface Todo {
   /** lower comes first */
   rank: number
   kind: 'money' | 'job' | 'lead' | 'estimate' | 'task' | 'review'
+  /** Label for a button that opens the thing, when there is no message to send. */
+  go?: string
   title: string
   detail: string
   href: string
@@ -29,7 +31,7 @@ export async function todos(tx: Tx, c: C): Promise<Todo[]> {
       where j.status in ('scheduled','in_progress') and j.scheduled_start <= ${now} order by j.arrival_time nulls last`) {
     const late = j.scheduled_end < now
     out.push(late
-      ? { key: `job-late-${j.id}`, rank: 20, kind: 'job', tone: 'warn', title: `Finish or reschedule ${j.name}`, detail: `Was due to wrap up ${relative(j.scheduled_end, now)}`, href: `/jobs/${j.id}` }
+      ? { key: `job-late-${j.id}`, rank: 20, kind: 'job', tone: 'warn', go: 'Open job', title: `Finish or reschedule ${j.name}`, detail: `Was due to wrap up ${relative(j.scheduled_end, now)}`, href: `/jobs/${j.id}` }
       : { key: `job-today-${j.id}`, rank: 5, kind: 'job', tone: 'info', title: `Install today: ${j.name}`, detail: [time(j.arrival_time), j.street, j.city].filter(Boolean).join(' · ') || 'No address on file', href: `/jobs/${j.id}`,
           ...(j.status === 'scheduled' ? { message: { kind: 'on_my_way' as const, customerId: j.customer_id, jobId: j.id } } : {}) })
   }
@@ -44,21 +46,21 @@ export async function todos(tx: Tx, c: C): Promise<Todo[]> {
     else if (l.follow_up_on && l.follow_up_on <= now) out.push({ key: `lead-${l.lead_id}`, rank: 14, kind: 'lead', tone: 'info', title: `Follow up with ${l.customer_name}`, detail: `You planned this for ${relative(l.follow_up_on, now)}`, href: `/leads/${l.lead_id}`, message: { kind: 'lead_reply', customerId: l.customer_id, leadId: l.lead_id } })
   }
   for (const j of await tx`select j.id, j.contract_total, c.name, j.created_at from jobs j join customers c on c.id = j.customer_id where j.status = 'approved' order by j.created_at`)
-    out.push({ key: `sched-${j.id}`, rank: 11, kind: 'job', tone: 'warn', title: `Schedule ${j.name}`, detail: `Approved ${relative(dayOf(j.created_at, c.tz), now)} · ${usd(j.contract_total, false)}`, href: `/jobs/${j.id}` })
+    out.push({ key: `sched-${j.id}`, rank: 11, kind: 'job', tone: 'warn', title: `Schedule ${j.name}`, detail: `Approved ${relative(dayOf(j.created_at, c.tz), now)} · ${usd(j.contract_total, false)}`, href: `/jobs/${j.id}`, go: 'Pick a date' })
   for (const j of await tx`select j.id, c.name, m.billable_total - m.invoiced as left_to_bill, j.completed_at, (select i.id from invoices i where i.job_id = j.id and i.status = 'draft' limit 1) as draft
       from jobs j join customers c on c.id = j.customer_id join job_money m on m.job_id = j.id where j.status = 'completed' and not m.has_final order by j.completed_at`)
-    out.push({ key: `bill-${j.id}`, rank: 9, kind: 'money', tone: 'warn', title: `Invoice ${j.name}`, detail: `Job done ${relative(dayOf(j.completed_at, c.tz), now)} · ${usd(j.left_to_bill)} left to bill`, href: j.draft ? `/invoices/${j.draft}` : `/jobs/${j.id}#money` })
+    out.push({ key: `bill-${j.id}`, rank: 9, kind: 'money', tone: 'warn', title: `Invoice ${j.name}`, detail: `Job done ${relative(dayOf(j.completed_at, c.tz), now)} · ${usd(j.left_to_bill)} left to bill`, go: 'Make the invoice', href: j.draft ? `/invoices/${j.draft}` : `/jobs/${j.id}#money` })
   for (const e of await tx`select e.id, e.number, e.sent_at, e.viewed_at, e.valid_until, e.customer_id, e.lead_id, e.status, c.name,
       (select max(a.occurred_at) from activities a where a.customer_id = e.customer_id and a.kind in ('call','text','email','visit') and a.occurred_at > e.sent_at + interval '10 minutes') as last_touch
       from estimates e join customers c on c.id = e.customer_id where e.status in ('sent','viewed') order by e.sent_at`) {
     const quiet = dayOf(e.last_touch ?? e.sent_at, c.tz)
     const msg = { kind: 'estimate_followup' as const, customerId: e.customer_id, estimateId: e.id, leadId: e.lead_id }
-    if (e.valid_until && e.valid_until < now) out.push({ key: `est-${e.id}`, rank: 22, kind: 'estimate', tone: 'warn', title: `${e.name}’s proposal expired`, detail: `Extend it, revise it or mark it lost`, href: `/estimates/${e.id}` })
+    if (e.valid_until && e.valid_until < now) out.push({ key: `est-${e.id}`, rank: 22, kind: 'estimate', tone: 'warn', title: `${e.name}’s proposal expired`, detail: `Extend it, revise it or mark it lost`, go: 'Open it', href: `/estimates/${e.id}` })
     else if (addDays(quiet, followup_days) <= now) out.push({ key: `est-${e.id}`, rank: 13, kind: 'estimate', tone: 'info', title: `Follow up with ${e.name}`, detail: e.viewed_at ? `Opened proposal #${e.number}, hasn’t answered` : `Hasn’t opened proposal #${e.number}, sent ${relative(dayOf(e.sent_at, c.tz), now)}`, href: `/estimates/${e.id}`, message: msg })
     else if (e.valid_until && e.valid_until <= addDays(now, 3)) out.push({ key: `exp-${e.id}`, rank: 16, kind: 'estimate', tone: 'info', title: `${e.name}’s proposal expires ${relative(e.valid_until, now)}`, detail: `Proposal #${e.number}`, href: `/estimates/${e.id}`, message: msg })
   }
   for (const e of await tx`select e.id, e.number, c.name, e.updated_at from estimates e join customers c on c.id = e.customer_id join leads l on l.id = e.lead_id where e.status = 'draft' and l.status <> 'lost' order by e.updated_at`)
-    out.push({ key: `draft-${e.id}`, rank: 17, kind: 'estimate', tone: 'info', title: `Finish ${e.name}’s estimate`, detail: `Draft #${e.number}, last touched ${relative(dayOf(e.updated_at, c.tz), now)}`, href: `/estimates/${e.id}` })
+    out.push({ key: `draft-${e.id}`, rank: 17, kind: 'estimate', tone: 'info', go: 'Keep going', title: `Finish ${e.name}’s estimate`, detail: `Draft #${e.number}, last touched ${relative(dayOf(e.updated_at, c.tz), now)}`, href: `/estimates/${e.id}` })
   for (const j of await tx`select j.id, j.customer_id, c.name from pipeline p join jobs j on j.id = p.job_id join customers c on c.id = j.customer_id where p.stage = 'paid' and j.review_requested_at is null and j.completed_at > now() - interval '60 days'`)
     out.push({ key: `review-${j.id}`, rank: 25, kind: 'review', tone: 'info', title: `Ask ${j.name} for a review`, detail: 'Paid in full and finished', href: `/jobs/${j.id}`, message: { kind: 'review_request', customerId: j.customer_id, jobId: j.id } })
 

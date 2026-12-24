@@ -6,7 +6,7 @@ import { customerView } from './estimates'
 
 const TOKEN = /^[\w-]{20,80}$/
 
-async function business(tx: Tx) {
+export async function business(tx: Tx) {
   const [b] = await tx`select o.name, o.timezone, o.is_demo, b.phone, b.email, b.website, b.address, b.license_number, b.brand_color, b.logo_file_id, b.show_line_prices from organizations o join business_settings b on b.org_id = o.id`
   return b
 }

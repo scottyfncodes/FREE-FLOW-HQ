@@ -19,7 +19,6 @@
     "test:e2e": "node tests/e2e/run.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^5.3.1",
     "@vercel/blob": "^3.0.1",
     "@vercel/functions": "^4.0.8",
     "next": "^16.5.3",
