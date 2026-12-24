@@ -123,7 +123,7 @@ async function fill(tx: Tx, c: { orgId: string; userId: string; tz: string }) {
   const kimJob = await sell(await quote(kim.leadId, 'Back and side gutters with guards', kimM, [option('6-inch with guards', 'Larger gutters with guards for the tree side.', '6"', true, kimM, charcoal, true)], 34), 'Harper Kim', 31)
   await jobs.scheduleJob(tx, c, kimJob, { start: addDays(now, -16), end: null, time: '08:30', crewId: null, instructions: null })
   await jobs.startJob(tx, c, kimJob); await jobs.completeJob(tx, c, kimJob, { notes: 'Added a splash block at the back corner.', signoff: 'Harper Kim' })
-  await tx`update jobs set completed_at = ${at(-15, 21)} where id = ${kimJob}`
+  await tx`update jobs set started_at = ${at(-16, 13)}, completed_at = ${at(-15, 21)} where id = ${kimJob}`
   const kimInv = await inv.createInvoice(tx, c, kimJob, { kind: 'final' }); await inv.sendInvoice(tx, c, kimInv)
   await tx`update invoices set issued_on = ${addDays(now, -15)}, due_on = ${addDays(now, -8)} where id = ${kimInv}`
 
@@ -135,6 +135,7 @@ async function fill(tx: Tx, c: { orgId: string; userId: string; tz: string }) {
   const [{ contract_total }] = await tx`select contract_total from jobs where id = ${reedJob}`
   const dep = await inv.createInvoice(tx, c, reedJob, { kind: 'deposit', amount: Math.round(contract_total * 30) / 100, description: 'Deposit (30%)' }); await inv.sendInvoice(tx, c, dep)
   const [{ total: depTotal }] = await tx`select total from invoices where id = ${dep}`
+  await tx`update invoices set issued_on = ${addDays(now, -11)}, due_on = ${addDays(now, -4)} where id = ${dep}`
   await inv.recordPayment(tx, c, dep, { amount: depTotal, method: 'check', reference: '1042', receivedOn: addDays(now, -5) })
 
   // Scheduled later, and approved but not on the calendar yet.
@@ -167,6 +168,17 @@ async function fill(tx: Tx, c: { orgId: string; userId: string; tz: string }) {
   const lost = await person('Beth Nolan', '(555) 010-0107', '27 Example Bend', 'Facebook', 'Price check', 45)
   await quote(lost.leadId, 'Gutter replacement', grantM, [option('Replacement', '', '5"', false, grantM, white)], 40)
   await crm.loseLead(tx, c, lost.leadId, 'Price', null)
+  await tx`update activities set occurred_at = ${at(-31)} where lead_id = ${lost.leadId} and body like 'Marked lost%'`
+  const monroe = await person('Iris Monroe', '(555) 010-0171', '64 Example Terrace', 'Google', 'Gutters for the new porch and garage', 3)
+  await crm.markContacted(tx, monroe.leadId)
+  const monroeM = measure([['Porch', 28], ['Garage', 36]], [3, 10], 0, 1, 4)
+  await quote(monroe.leadId, 'Porch and garage gutters', monroeM, [option('Seamless 5-inch', 'Both runs, with a downspout at each corner.', '5"', false, monroeM, charcoal)], null)
+
+  // The services stamp history with the present, so put each event on the day it stands for.
+  await tx`update activities a set occurred_at = case when a.body like 'Scheduled%' then j.created_at + interval '1 hour' when a.body like 'Work started%' then j.started_at when a.body like 'Job completed%' then j.completed_at else a.occurred_at end
+    from jobs j where a.job_id = j.id and a.occurred_at > now() - interval '1 hour' and coalesce(j.started_at, now()) <= now()`
+  await tx`update activities a set occurred_at = i.issued_on + time '22:00' from invoices i where a.invoice_id = i.id and a.body like 'Invoice%'`
+  await tx`update activities a set occurred_at = p.received_on + time '22:30' from payments p where a.invoice_id = p.invoice_id and a.body like 'Payment%'`
 
   // GutterVision sample.
   const photo = await readFile(path.join(process.cwd(), 'db/demo/house.jpg')).catch(() => null)

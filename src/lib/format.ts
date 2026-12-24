@@ -1,5 +1,7 @@
 export const usd = (n: number | null | undefined, cents = true) =>
   n === null || n === undefined ? '—' : n.toLocaleString('en-US', { style: 'currency', currency: 'USD', minimumFractionDigits: cents ? 2 : 0, maximumFractionDigits: cents ? 2 : 0 })
+/** A price ready to edit: 2.4 reads as 2.40, and fractions of a cent are kept. */
+export const amount = (n: number | null | undefined) => (n === null || n === undefined ? '' : /\.\d{3,}$/.test(String(n)) ? String(n) : n.toFixed(2))
 /** Whole dollars unless there are cents worth showing. */
 export const usdShort = (n: number) => usd(n, !Number.isInteger(n))
 export const num = (n: number | null | undefined, digits = 2) => (n === null || n === undefined ? '—' : n.toLocaleString('en-US', { maximumFractionDigits: digits }))

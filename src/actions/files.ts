@@ -35,7 +35,6 @@ export const saveVisual = action('office', z.object({
     customerId = e.customer_id
   }
   await tx`update visuals set name = ${v.name}, customer_id = ${customerId}, estimate_id = ${v.estimateId}, lines = ${json(v.lines)}, looks = ${json(v.looks)}, updated_at = now() where id = ${v.id}`
-  return { message: 'Preview saved' }
 }, { quiet: true })
 export const deleteVisual = action('office', z.object({ id }), async (tx, v) => {
   const [x] = await tx`delete from visuals where id = ${v.id} returning file_id`

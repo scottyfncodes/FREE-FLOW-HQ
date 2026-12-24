@@ -1,0 +1,11 @@
+import { address, date, usd } from '@/lib/format'
+import { PAYMENT_METHODS, label } from '@/lib/domain'
+import { Letterhead, PaperFoot, paperStyle } from './paper'
+export function InvoicePaper({ i, b, who, payments, fileQuery, overdue, children }: { i: any; b: any; who: any; payments: any[]; fileQuery: string; overdue: boolean; children?: React.ReactNode }) {
+  const paid = i.status === 'sent' && i.balance <= 0
+  return <div className="paper" style={paperStyle(b.brand_color)}><div className="paper-inner"><Letterhead b={b} fileQuery={fileQuery} right={<div className="right nowrap"><small>Invoice</small><b className="num">#{i.number}</b></div>} />
+    <section className="lead">{i.status === 'void' && <div className="note" style={{ marginBottom: 24 }}><b>This invoice was cancelled</b><span>Nothing is owed on it.</span></div>}<h1>{i.status === 'void' ? 'Cancelled' : paid ? 'Paid in full. Thank you!' : `${usd(i.status === 'draft' ? i.total : i.balance)} due${overdue ? ', past due' : ''}`}</h1>
+      <dl className="facts"><div><dt>Billed to</dt><dd>{who.name}</dd></div>{address(who) && <div><dt>Property</dt><dd>{address(who)}</dd></div>}<div><dt>Date</dt><dd>{date(i.issued_on)}</dd></div><div><dt>Due</dt><dd>{i.due_on === i.issued_on ? 'On receipt' : date(i.due_on)}</dd></div></dl></section>
+    <section><h2>Details</h2><dl className="kv">{(i.lines as { description: string; amount: number }[]).map((l, k) => <div key={k}><dt style={{ color: 'var(--text)' }}>{l.description}</dt><dd className="num">{usd(l.amount)}</dd></div>)}{i.tax !== 0 && <div><dt>Tax</dt><dd className="num">{usd(i.tax)}</dd></div>}{i.credits > 0 && <div><dt>Already invoiced</dt><dd className="num">−{usd(i.credits)}</dd></div>}<div className="total"><dt>Total</dt><dd className="num">{usd(i.total)}</dd></div>{payments.map((p, k) => <div key={k}><dt>Paid {date(p.received_on)}, {label(PAYMENT_METHODS, p.method).toLowerCase()}</dt><dd className="num">−{usd(p.amount)}</dd></div>)}{payments.length > 0 && i.status !== 'void' && <div className="total"><dt>Balance</dt><dd className="num">{usd(i.balance)}</dd></div>}</dl></section>
+    {i.notes && !paid && i.status !== 'void' && <section><h2>How to pay</h2><p className="pre">{i.notes}</p></section>}{children}<PaperFoot b={b} /></div></div>
+}
