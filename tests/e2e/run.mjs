@@ -10,7 +10,7 @@ const { chromium, devices } = pw
 const shots = process.env.SHOTS ?? '.data/e2e', port = process.env.PORT ?? '3211', local = !process.env.BASE
 const base = process.env.BASE ?? `http://localhost:${port}`
 rmSync(shots, { recursive: true, force: true }); mkdirSync(shots, { recursive: true })
-const env = { ...process.env, DATABASE_URL_OWNER: 'postgres://postgres:postgres@localhost:5432/ffhq_e2e', DATABASE_URL: 'postgres://ffhq_app:ffhq_app@localhost:5432/ffhq_e2e', FILES_DIR: '.data/e2e-files', INSECURE_COOKIES: '1' }
+const env = { ...process.env, DATABASE_URL_OWNER: 'postgres://postgres:postgres@localhost:5432/ffhq_e2e', DATABASE_URL: 'postgres://ffhq_app:ffhq_app@localhost:5432/ffhq_e2e', FILES_DIR: '', INSECURE_COOKIES: '1' }
 let server, passed = 0
 if (local) {
   execFileSync('bash', ['scripts/local-db.sh', 'ffhq_e2e', '--reset'], { env, stdio: 'ignore' })

@@ -9,14 +9,14 @@ export interface FileRow { id: string; name: string; mime: string; kind: string;
 const KIND: Record<string, string> = { before: 'Before', during: 'During', after: 'After', site: 'Site', vision: 'Preview', document: 'Document', receipt: 'Receipt', logo: 'Logo' }
 
 /** Shrinks a phone photo in the browser: quick on a weak signal, and it drops location data. */
-async function shrink(file: File, max = 2000): Promise<Blob> {
+async function shrink(file: File, max = 1600): Promise<Blob> {
   const url = URL.createObjectURL(file)
   try {
     const img = new Image(); img.src = url; await img.decode()
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
     const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k)
     c.getContext('2d')!.drawImage(img, 0, 0, c.width, c.height)
-    const out = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.85))
+    const out = await new Promise<Blob | null>((ok) => c.toBlob(ok, 'image/jpeg', 0.82))
     if (!out) throw new Error('encode')
     return out
   } finally { URL.revokeObjectURL(url) }
@@ -25,7 +25,7 @@ export async function uploadFile(file: File, fields: Record<string, string | nul
   let body: Blob = file
   const logo = fields.kind === 'logo' && file.type === 'image/png'
   if (file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name)) {
-    try { if (!logo || file.size > 1_000_000) body = await shrink(file, fields.kind === 'logo' ? 800 : 2000) } catch { throw new Error(`${file.name} isn’t a photo this browser can read.`) }
+    try { if (!logo || file.size > 1_000_000) body = await shrink(file, fields.kind === 'logo' ? 800 : 1600) } catch { throw new Error(`${file.name} isn’t a photo this browser can read.`) }
   } else if (file.type !== 'application/pdf') throw new Error('Choose a photo or a PDF.')
   if (body.size > 4_000_000) throw new Error(`${file.name} is larger than 4 MB.`)
   const fd = new FormData()

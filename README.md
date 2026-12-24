@@ -12,7 +12,7 @@ Less paperwork. More flow. The business operating system for Free Flow Gutters: 
 
 ## How it fits together
 
-Next.js (App Router), Postgres and private Vercel Blob storage. No ORM, UI kit or CSS framework.
+Next.js (App Router), Postgres. Photos go to a private Vercel Blob store when one is connected, otherwise into Postgres. No ORM, UI kit or CSS framework.
 
 - `db/migrations` is the schema. Every business table has an `org_id`, composite foreign keys that can't point at another company, and row-level security. The app connects as `ffhq_app`, which has no way around those rules.
 - `src/server` holds the business rules. `src/actions` is the only way to change anything: each action checks sign-in, role and input, then runs in one transaction scoped to one company.
@@ -45,7 +45,7 @@ The browser test needs Playwright (`npm i --no-save playwright` if it isn't inst
 
 ## Deploy
 
-On Vercel, set `DATABASE_URL_OWNER` (the database owner), `DATABASE_URL` (same host and database, user `ffhq_app`, a password you choose) and connect a **private** Blob store. Production builds run pending migrations first, which also creates the `ffhq_app` role with that password. See `.env.example`.
+On Vercel, set `DATABASE_URL_OWNER` (the database owner), `DATABASE_URL` (same host and database, user `ffhq_app`, a password you choose). Optionally connect a **private** Blob store for photos; without one they are kept in the database. Production builds run pending migrations first, which also creates the `ffhq_app` role with that password. See `.env.example`.
 
 Open the first company with a one-time link:
 
