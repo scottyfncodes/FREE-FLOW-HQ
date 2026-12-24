@@ -1,6 +1,6 @@
 // Walks one customer through the whole business on a phone, then tries to break in as a crew member and as another company.
 //   npm run build && npm run test:e2e            against a throwaway local database
-//   BASE=https://… INVITE=… npm run test:e2e     against a deployment, with an owner invite link for a throwaway company
+//   BASE=https://… INVITES=url,url npm run test:e2e   against a deployment, with owner invite links for two throwaway companies
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdirSync, rmSync } from 'node:fs'
 import { createRequire } from 'node:module'
@@ -17,11 +17,12 @@ if (local) {
   server = spawn(process.execPath, ['node_modules/next/dist/bin/next', 'start', '-p', port], { env, stdio: ['ignore', 'ignore', 'inherit'] })
   for (let i = 0; i < 60; i++) { if (await fetch(`${base}/login`).then((r) => r.ok, () => false)) break; await new Promise((r) => setTimeout(r, 250)) }
 }
-const invite = (name) => (local ? execFileSync(process.execPath, ['scripts/invite.mjs', name, base, ...(name === 'E2E Gutters' ? ['free-flow-gutters'] : [])], { env }).toString().trim() : process.env.INVITE)
+const invites = (process.env.INVITES ?? '').split(',')
+const invite = (name) => (local ? execFileSync(process.execPath, ['scripts/invite.mjs', name, base, ...(name === 'E2E Gutters' ? ['free-flow-gutters'] : [])], { env }).toString().trim() : invites.shift())
 const ok = (cond, what, extra = '') => { if (!cond) throw new Error(`FAILED: ${what} ${extra}`); passed++; console.log(`  ok  ${what}`) }
 const step = (s) => console.log(`\n${s}`)
 const browser = await chromium.launch(), errors = []
-const person = async (opts) => { const c = await browser.newContext(opts); const p = await c.newPage(); p.setDefaultTimeout(5000); p.on('pageerror', (e) => errors.push(`${p.url()} ${e.message}`)); p.on('console', (m) => m.type() === 'error' && !/40[34]/.test(m.text()) && errors.push(`${p.url()} ${m.text()}`)); return p }
+const person = async (opts) => { const c = await browser.newContext(opts); const p = await c.newPage(); p.setDefaultTimeout(local ? 5000 : 15000); p.on('pageerror', (e) => errors.push(`${p.url()} ${e.message}`)); p.on('console', (m) => m.type() === 'error' && !/40[34]/.test(m.text()) && errors.push(`${p.url()} ${m.text()}`)); return p }
 const phone = devices['iPhone 13']
 let page
 /** Nothing off the side of the screen, and nothing too small for a thumb. */
@@ -113,7 +114,7 @@ try {
   await page.goto(`${base}/numbers`); const n = await words(page); ok(n.includes('$1,512') && n.includes('Referral') && n.includes('Sam Neighbor'), 'Numbers ties revenue to the referral'); await audit(page, '16-numbers')
   await page.goto(`${base}/pipeline`); await audit(page, '17-pipeline'); ok(/Paid 1/.test((await words(page)).replace(/\n/g, ' ')), 'the pipeline ends at Paid')
 
-  if (local) {
+  {
     step('Crew see the work, never the money')
     await page.goto(`${base}/settings/team`); await page.getByRole('button', { name: 'Invite someone' }).click(); await sheet(page).getByRole('button', { name: 'Create invite link' }).click(); const crewUrl = (await sheet(page).locator('.code').innerText()).trim()
     const crew = await person({ ...phone }); await join(crew, crewUrl, 'Alex Crew', `crew-${run}@example.com`); await crew.waitForURL(/schedule/); await crew.goto(job); await crew.getByText('Load list').waitFor(); const text = await words(crew)
