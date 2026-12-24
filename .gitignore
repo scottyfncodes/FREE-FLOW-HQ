@@ -1,0 +1,10 @@
+node_modules
+.next
+.data
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+tests/e2e/out
+.vercel
+.DS_Store
