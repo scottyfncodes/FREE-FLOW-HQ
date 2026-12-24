@@ -131,7 +131,7 @@ function Measure({ m, set, presets, settle }: { m: Measurements; set: (p: Partia
 function Option({ o, r, m, p, products, colors, set, remove, hasGutter }: { o: OptionDoc; r: ReturnType<typeof computeOption>; m: Measurements; p: Pricing; products: Product[]; colors: Props['colors']; set: (f: (o: OptionDoc) => OptionDoc) => void; remove?: () => void; hasGutter: boolean }) {
   const [edit, setEdit] = useState<string | null>(null)
   const by = (c: Category) => products.filter((x) => x.category === c)
-  const choose = (k: 'gutterId' | 'downspoutId' | 'guardId', v: string) => set((x) => { const to = { ...sel(x), [k]: v || null }; return { ...x, ...to, lines: sync(x, products, { sel: sel(x), m }, { sel: to, m }) } })
+  const choose = (k: 'gutterId' | 'downspoutId' | 'guardId', v: string) => set((x) => { const to = { ...sel(x), [k]: v || null }, named = k === 'gutterId' && /^Option \d+$/.test(x.name) && products.find((p) => p.id === v)?.name; return { ...x, ...to, name: named || x.name, lines: sync(x, products, { sel: sel(x), m }, { sel: to, m }) } })
   const auto = assemble(products, sel(o), m)
   const absent = o.gutterId || o.downspoutId || o.guardId ? auto.parts.filter((x) => !o.lines.some((l) => l.productId === x.id)) : []
   const line = o.lines.find((l) => l.id === edit)
@@ -141,7 +141,7 @@ function Option({ o, r, m, p, products, colors, set, remove, hasGutter }: { o: O
   const need = p.targetMarginPct !== null && r.costComplete && r.directCost > 0 ? r.directCost / (1 - p.targetMarginPct / 100) : null
   return <div className="cols side"><div className="stack">
     <section className="panel"><div className="panel-body stack">
-      <div className="grid2"><div className="field"><label htmlFor={`${o.id}-n`}>Option name</label><input id={`${o.id}-n`} className="input" maxLength={80} value={o.name} onChange={(e) => set((x) => ({ ...x, name: e.target.value }))} /></div>{pick('Gutter', 'gutterId', 'gutter')}{pick('Downspout', 'downspoutId', 'downspout')}{pick('Gutter guard', 'guardId', 'guard')}</div>
+      <div className="grid2 picks"><div className="field"><label htmlFor={`${o.id}-n`}>Option name</label><input id={`${o.id}-n`} className="input" maxLength={80} value={o.name} onChange={(e) => set((x) => ({ ...x, name: e.target.value }))} /></div>{pick('Gutter', 'gutterId', 'gutter')}{pick('Downspout', 'downspoutId', 'downspout')}{pick('Gutter guard', 'guardId', 'guard')}</div>
       {colors.length > 0 ? <div className="stack-s"><span className="label strong" id={`${o.id}-c`}>Color{o.colorName ? `: ${o.colorName}` : ''}</span><div className="scroller" role="group" aria-labelledby={`${o.id}-c`}>{colors.map((c) => <button key={c.name} type="button" className="chip" aria-pressed={o.colorName === c.name} onClick={() => set((x) => (x.colorName === c.name ? { ...x, colorName: null, colorHex: null } : { ...x, colorName: c.name, colorHex: c.hex }))}><span className="swatch" style={{ background: c.hex }} />{c.name}</button>)}</div></div> : <p className="small muted">Add the colors you offer in your <Link href="/pricebook#colors">price book</Link>.</p>}
     </div></section>
     {!hasGutter && <div className="note info">No gutter footage yet. Add runs on the Measure tab and quantities fill in here.</div>}

@@ -306,7 +306,7 @@ export const lineFromProduct = (p: Product, id: string): Line => ({
   id, kind: 'product', productId: p.id, category: p.category, name: p.name, description: p.description ?? '', unit: p.unit,
   basis: p.basis, calcUnits: p.calcUnits, calcEvery: p.calcEvery, qtyOverride: null,
   unitCost: p.unitCost, wastePct: p.wastePct, packSize: p.packSize, laborMethod: p.laborMethod, laborValue: p.laborValue,
-  priceMethod: p.priceMethod, unitPrice: p.unitPrice, markupPct: p.markupPct, taxable: p.taxable, visible: true,
+  priceMethod: p.priceMethod, unitPrice: p.unitPrice, markupPct: p.markupPct, taxable: p.taxable, visible: p.category !== 'hanger',
 })
 
 const fits = (part: Product, host: Product | undefined) => {

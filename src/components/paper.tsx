@@ -7,7 +7,7 @@ import { VisualViewer } from './scene'
 import { Swatch } from './bits'
 
 export function Letterhead({ b, fileQuery, right }: { b: any; fileQuery: string; right?: ReactNode }) {
-  return <header className="letterhead">{b.logo_file_id && <img src={`/api/files/${b.logo_file_id}${fileQuery}`} alt="" />}<div style={{ flex: 1, minWidth: 0 }}><b>{b.name}</b>{b.license_number && <small>License {b.license_number}</small>}</div>{right}</header>
+  return <header className={`letterhead ${b.logo_file_id ? 'logo' : ''}`}>{b.logo_file_id && <img src={`/api/files/${b.logo_file_id}${fileQuery}`} alt={b.name} />}<div style={{ flex: 1, minWidth: 0 }}>{!b.logo_file_id && <b>{b.name}</b>}{b.license_number && <small>License {b.license_number}</small>}</div>{right}</header>
 }
 export function PaperFoot({ b }: { b: any }) {
   return <footer><p className="strong">{b.name}</p><p className="inline">{b.phone && <a href={`tel:${tel(b.phone)}`}>{phone(b.phone)}</a>}{b.email && <a href={`mailto:${b.email}`}>{b.email}</a>}{b.website && <a href={b.website} rel="noreferrer">{String(b.website).replace(/^https?:\/\//, '').replace(/\/$/, '')}</a>}</p>{b.address && <p>{b.address}</p>}</footer>

@@ -1,3 +1,4 @@
+// Redraws the rendered artwork: the demo house, the app icons (from public/icon.svg) and the logo PNG (from db/brand).  node scripts/art.cjs
 const { chromium } = require('playwright'); const fs = require('fs')
 const win = (x, y, w = 92, h = 128, sh = true) => `<g>${sh ? `<rect x="${x - 34}" y="${y - 4}" width="28" height="${h + 8}" fill="#2f4654"/><rect x="${x + w + 6}" y="${y - 4}" width="28" height="${h + 8}" fill="#2f4654"/>${Array.from({ length: Math.floor(h / 9) }, (_, i) => `<path d="M${x - 31} ${y + 4 + i * 9}h22M${x + w + 9} ${y + 4 + i * 9}h22" stroke="#22343f" stroke-width="2.500"/>`).join('')}` : ''}<rect x="${x - 7}" y="${y - 7}" width="${w + 14}" height="${h + 14}" fill="#fbfaf5"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="url(#glass)"/><path d="M${x} ${y + h * .55}L${x + w * .7} ${y}h${w * .22}L${x} ${y + h * .8}z" fill="#fff" opacity=".16"/><path d="M${x + w / 2} ${y}v${h}M${x} ${y + h / 2}h${w}" stroke="#fbfaf5" stroke-width="5"/><rect x="${x - 12}" y="${y + h + 7}" width="${w + 24}" height="8" fill="#efece2"/><rect x="${x - 7}" y="${y + h + 15}" width="${w + 14}" height="5" fill="#000" opacity=".12"/></g>`
 const siding = (x, y, w, h) => Array.from({ length: Math.floor(h / 15) }, (_, i) => `<path d="M${x} ${y + i * 15 + 14}h${w}" stroke="#8f9c98" stroke-width="1.700" opacity=".55"/>`).join('')
@@ -25,9 +26,12 @@ ${win(236, 606, 84, 104)}${win(482, 606, 84, 104)}${win(728, 606, 84, 104)}${win
 <path d="M980 991h380l190 209H850z" fill="#c3c3bd"/><path d="M980 991h380l12 13H969z" fill="#000" opacity=".12"/><path d="M1168 991l24 209" stroke="#a9a9a2" stroke-width="3"/><path d="M430 1002h190l-20 30c-30 60-10 100-60 168H330c60-70 60-110 90-168z" fill="#cdccc5"/>
 <g>${shrub(250, 995, 1.1)}${shrub(365, 998, .8)}${shrub(700, 998, .9)}${shrub(810, 996, 1.1)}</g><path d="M168 991h712" stroke="#000" stroke-width="10" opacity=".12" filter="url(#b2)"/>
 <rect width="1600" height="1200" filter="url(#grain)" opacity=".3"/></svg>`
-const mark = (bg, k) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" fill="#12212c" rx="${bg}"/><g transform="translate(32 33) scale(${k}) translate(-31.500 -31.500)"><path d="M11 26h40c-1 9-6.500 9-7.500 16-.6 4-4 7-8 7H17c-3.500 0-6-2.500-6-6z" fill="#1c86d8"/><path d="M11 26q6.600-4 13.300 0t13.300 0 13 0l-.6 4H11z" fill="#7db7e0"/><path d="M8 10v33c0 5 4 9 9 9h18c5.500 0 9-4 10-9 1.200-7 8-7.500 8-17v-7h-7" fill="none" stroke="#fff" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/></g></svg>`
 ;(async () => { const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1600, height: 1200 } })
   await p.setContent(`<style>*{margin:0}svg{display:block}</style>${house}`); await p.screenshot({ path: 'db/demo/house.jpg', type: 'jpeg', quality: 84 })
-  fs.writeFileSync('public/icon.svg', mark(13, .8))
-  for (const [f, s] of [['icon-192', 192], ['icon-512', 512], ['apple-touch-icon', 180]]) { await p.setViewportSize({ width: s, height: s }); await p.setContent(`<style>*{margin:0}svg{display:block}</style><div style="width:${s}px;height:${s}px">${mark(0, .74)}</div>`); await p.screenshot({ path: `public/${f}.png` }) }
+  const draw = async (svg, out, width, height) => { await p.setViewportSize({ width, height }); await p.setContent(`<style>*{margin:0}svg{display:block;width:${width}px;height:${height}px}</style>${svg}`); await p.screenshot({ path: out, omitBackground: true }) }
+  const icon = fs.readFileSync('public/icon.svg', 'utf8').replace(/rx="\d+"/, '')
+  for (const [f, s] of [['icon-192', 192], ['icon-512', 512], ['apple-touch-icon', 180]]) await draw(icon, `public/${f}.png`, s, s)
+  // Android crops this one to a circle, so the mark sits further in.
+  await draw(icon.replace(/viewBox="[^"]+"/, 'viewBox="-240 -654 2114 2114"').replace(/<rect[^>]+>/, '<rect x="-240" y="-654" width="2114" height="2114" fill="#fff"/>'), 'public/icon-maskable.png', 512, 512)
+  await draw(fs.readFileSync('db/brand/free-flow-gutters.svg', 'utf8'), 'db/brand/free-flow-gutters.png', 1036, 750)
   await b.close() })()

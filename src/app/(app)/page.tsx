@@ -23,7 +23,7 @@ export default async function Today() {
   const item = (t: Todo) => <li className="todo" key={t.key}><Link href={t.href}><span className={`badge ${t.tone}`}><Icon name={ICON[t.kind]} /></span><span><b>{t.title}</b><small>{t.detail}</small></span></Link>
     <div className="do">{t.taskId && <ActButton act={finishTask} input={{ id: t.taskId }} className="btn slim" icon="check">Done</ActButton>}{t.go && <Link href={t.href} className="btn slim">{t.go}</Link>}{t.message && <MessageButton kind={t.message.kind} refs={t.message} className="btn slim">{MSG[t.message.kind] ?? 'Message'}</MessageButton>}<ActButton act={snooze} input={{ key: t.key, days: 1 }} className="btn slim quiet" label={`Put off “${t.title}” until tomorrow`}>Not today</ActButton></div></li>
   return <>
-    <Head title={longDate(d.now)} sub={list.length ? `${plural(list.length, 'thing needs', 'things need')} you, ${first(ctx.userName)}.` : 'You’re all caught up.'} />
+    <Head title={longDate(d.now)} sub={list.length ? `${plural(list.length, 'thing needs', 'things need')} you, ${first(ctx.userName)}.` : s.left > 0 && !ctx.isDemo ? `Welcome, ${first(ctx.userName)}. A few things first.` : 'You’re all caught up.'} />
     <div className="cols side">
       <div className="stack-l">
         {s.left > 0 && !ctx.isDemo && <Panel title="Get set up" sub={`${s.steps.length - s.left} of ${s.steps.length} done. Estimates can’t be trusted until your real costs and prices are in.`}><div className="rows">{s.steps.filter((x) => !x.done).map((x) => <Link key={x.id} className="row" href={x.href}><span className="grow"><b>{x.title}</b><small>{x.detail}</small></span><Icon name="go" className="go" /></Link>)}</div></Panel>}

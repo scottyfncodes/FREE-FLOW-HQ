@@ -9,7 +9,7 @@ const csp = [
 const config: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ['pg'],
-  outputFileTracingIncludes: { '/login': ['./db/demo/house.jpg'] },
+  outputFileTracingIncludes: { '/login': ['./db/demo/house.jpg', './db/brand/*.png'], '/join/[token]': ['./db/brand/*.png'] },
   experimental: { serverActions: { bodySizeLimit: '1mb' } },
   headers: async () => [{
     source: '/:path*',

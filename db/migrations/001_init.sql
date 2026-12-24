@@ -59,6 +59,7 @@ create table invites (
   org_id uuid references organizations(id) on delete cascade,
   org_name text,
   role text check (role in ('owner','office','crew')),
+  brand text, -- artwork in db/brand that a new company starts with
   created_at timestamptz not null default now(),
   expires_at timestamptz not null,
   used_at timestamptz,
@@ -74,7 +75,7 @@ create table business_settings (
   phone text, email text, website text, address text, license_number text,
   service_area text,
   logo_file_id uuid,
-  brand_color text not null default '#0668B3' check (brand_color ~ '^#[0-9A-Fa-f]{6}$'),
+  brand_color text not null default '#0A6C7E' check (brand_color ~ '^#[0-9A-Fa-f]{6}$'),
   review_url text,
   proposal_intro text, estimate_terms text, warranty text,
   estimate_valid_days int not null default 30 check (estimate_valid_days between 1 and 365),
@@ -638,9 +639,9 @@ create function auth_reset_password(p_user uuid, p_password text, p_recovery tex
   language sql security definer set search_path = public as $$
     update users set password_hash = p_password, recovery_hash = p_recovery where id = p_user;
     delete from sessions where user_id = p_user $$;
-create function invite_peek(p_hash text) returns table (kind text, org_id uuid, org_name text, role text)
+create function invite_peek(p_hash text) returns table (kind text, org_id uuid, org_name text, role text, brand text)
   language sql security definer set search_path = public as
-  $$ select i.kind, i.org_id, coalesce(o.name, i.org_name), i.role from invites i left join organizations o on o.id = i.org_id
+  $$ select i.kind, i.org_id, coalesce(o.name, i.org_name), i.role, i.brand from invites i left join organizations o on o.id = i.org_id
      where i.token_hash = p_hash and i.used_at is null and i.expires_at > now() $$;
 create function invite_use(p_hash text) returns boolean language sql security definer set search_path = public as
   $$ with u as (update invites set used_at = now() where token_hash = p_hash and used_at is null and expires_at > now() returning 1)

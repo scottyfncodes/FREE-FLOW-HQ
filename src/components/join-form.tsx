@@ -9,9 +9,11 @@ function Code({ code, next }: { code: string; next: string }) {
     <p className="code">{code}</p><Copy text={code} className="btn block">Copy code</Copy><label className="check"><input type="checkbox" checked={kept} onChange={(e) => set(e.target.checked)} />I’ve saved this code</label>
     <button className="btn primary block" disabled={!kept} onClick={() => { window.location.href = next }}>Continue</button></div>
 }
-export function JoinForm({ token, company, member }: { token?: string; company: string | null; member: boolean }) {
+/** Creating the account spends the invite and refreshes the page, so the recovery code has to outlive `valid` turning false. */
+export function JoinForm({ token, company, member, valid }: { token?: string; company: string | null; member: boolean; valid: boolean }) {
   const [done, set] = useState<{ code: string; next: string } | null>(null)
   if (done) return <Code {...done} />
+  if (!valid) return <><h1>This invite has expired</h1><p>Invite links work once and don’t last forever. Ask for a new one, or sign in if you already have an account.</p><a className="btn primary" href="/login">Sign in</a></>
   return <><div className="stack-s"><h1>{member ? `Join ${company}` : company ? `Set up ${company}` : 'Set up your company'}</h1><p className="muted">{member ? 'Create your own sign-in.' : 'Create the owner’s sign-in. You can add your team later.'}</p></div>
     <Form action={(fd: FormData) => { fd.set('tz', Intl.DateTimeFormat().resolvedOptions().timeZone); return join(fd) }} hidden={token ? { token } : {}} onDone={(r) => set(r.data)}>
       {!member && <Field name="company" label="Company name" defaultValue={company ?? ''} autoComplete="organization" required />}<Field name="name" label="Your name" autoComplete="name" required /><Field name="email" type="email" label="Email" autoComplete="username" required />

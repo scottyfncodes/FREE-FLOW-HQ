@@ -12,7 +12,7 @@ import * as crm from './customers'
 import * as est from './estimates'
 import * as inv from './invoices'
 import * as jobs from './jobs'
-import { createOrganization, log } from './org'
+import { applyBrand, createOrganization, log } from './org'
 
 /**
  * DEMO DEPLOYMENT ONLY. Every person, address and price here is made up.
@@ -26,7 +26,7 @@ export async function openDemo(seed: string) {
   const [{ id: userId }] = await withoutOrg((tx) => tx<{ id: string }>`select auth_create_user(${`demo-${seed.toLowerCase()}@example.com`}, 'Demo owner', ${pw}, null) as id`)
   const tz = 'America/Chicago'
   const orgId = await createOrganization({ name: 'Free Flow Gutters (demo)', tz, userId, demo: true })
-  await withOrg(orgId, userId, (tx) => fill(tx, { orgId, userId, tz }))
+  await withOrg(orgId, userId, async (tx) => { await applyBrand(tx, orgId, 'free-flow-gutters'); await fill(tx, { orgId, userId, tz }) })
   return { userId, orgId }
 }
 
@@ -68,7 +68,7 @@ async function fill(tx: Tx, c: { orgId: string; userId: string; tz: string }) {
   })
   const option = (name: string, description: string, size: '5"' | '6"', guard: boolean, m: Measurements, color: [string, string], recommended = false): est.OptionDoc => {
     const sel = { gutterId: pick('gutter', size), downspoutId: pick('downspout', size === '5"' ? '2×3"' : '3×4"'), guardId: guard ? pick('guard', size) : null }
-    const lines: Line[] = assemble(products, sel, guard ? m : { ...m, guardFeet: 0 }).parts.map((p) => ({ ...lineFromProduct(p, randomUUID()), visible: p.category !== 'hanger' }))
+    const lines: Line[] = assemble(products, sel, guard ? m : { ...m, guardFeet: 0 }).parts.map((p) => lineFromProduct(p, randomUUID()))
     return { id: randomUUID(), name, description, recommended, ...sel, colorName: color[0], colorHex: color[1], discount: { type: 'none', value: 0 }, lines }
   }
   const quote = async (leadId: string, title: string, m: Measurements, options: est.OptionDoc[], sentDaysAgo: number | null) => {
