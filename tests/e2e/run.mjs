@@ -131,6 +131,14 @@ try {
     ok((await other.request.get(photo)).status() === 404, 'another company can’t open the photo'); ok((await (await browser.newContext()).request.get(photo)).status() !== 200, 'a stranger can’t open the photo')
     await other.goto(`${base}/customers?q=Jo`); ok(!(await words(other)).includes('Homeowner'), 'search never crosses companies')
   }
+
+  step('A form sent before the page has loaded')
+  const plain = await person({ ...phone, javaScriptEnabled: false }), secret = 'typed-too-early'
+  for (const [u, button] of [['/login', 'Sign in'], ['/recover', /password/i], ...(local ? [[new URL(invite('Early Gutters')).pathname, 'Create account']] : [])]) {
+    await plain.goto(base + u); for (const f of await plain.locator('input:not([type=hidden])').all()) await f.fill(await f.getAttribute('type') === 'email' ? 'early@example.com' : secret)
+    await plain.getByRole('button', { name: button }).click(); await plain.waitForLoadState()
+    ok(!plain.url().includes('?') && await plain.getByRole('button', { name: button }).isVisible(), `${u.replace(/join.+/, 'join/…')} keeps the password out of the address and shows the form again`, plain.url())
+  }
   ok(errors.length === 0, 'no errors in the browser', errors.join('\n'))
   console.log(`\n${passed} checks passed`)
 } catch (e) { console.error(`\n${e.message}`); await page?.screenshot({ path: `${shots}/failure.png`, fullPage: true }); console.error('at', page?.url(), errors.slice(0, 5)); process.exitCode = 1 } finally { await browser.close(); server?.kill() }
