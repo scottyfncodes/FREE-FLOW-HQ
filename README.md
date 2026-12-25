@@ -21,6 +21,10 @@ Next.js (App Router), Postgres. Photos go to a private Vercel Blob store when on
 - Messages open in the owner's own Messages or Mail app. The app never contacts a customer by itself.
 - Roles: **owner**, **office** (everything but business settings and invites) and **crew** (schedule and jobs, no dollar figures).
 
+### Visit counts
+
+HaveAnApp Pulse counts visits as `free-flow-hq`: anonymous, no cookies, production only. `src/components/pulse.tsx` puts it on the sign-in page and the signed-in app. The demo, invite links and the pages customers open never load it. A new route with a secret in its address needs a mask there; `tests/unit/pulse.test.ts` fails until it has one.
+
 ## Run it locally
 
 Needs Node 22 and a local Postgres with a `postgres` superuser (password from `PGPASSWORD`, default `postgres`).
