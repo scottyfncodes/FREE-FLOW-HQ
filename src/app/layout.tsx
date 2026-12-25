@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
+import { PULSE_CAPTURE } from '@/components/pulse'
 import { Toasts } from '@/components/ui'
 import './globals.css'
 
@@ -14,5 +15,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#1b1d1f' }
 
 export default function Root({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={archivo.variable}><body>{children}<Toasts /></body></html>
+  return <html lang="en" className={archivo.variable}><head><script dangerouslySetInnerHTML={{ __html: PULSE_CAPTURE }} /></head><body>{children}<Toasts /></body></html>
 }
