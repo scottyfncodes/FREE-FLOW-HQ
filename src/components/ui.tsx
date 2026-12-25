@@ -45,7 +45,8 @@ export function Form({ action, children, onDone, reset, hidden, className = 'sta
   const ref = useRef<HTMLFormElement>(null)
   return (
     <Errors value={fields}>
-      <form ref={ref} className={className} noValidate aria-busy={pending} onSubmit={(e) => {
+      {/* post: if this is sent before the scripts load, what was typed must not land in the address. */}
+      <form ref={ref} method="post" className={className} noValidate aria-busy={pending} onSubmit={(e) => {
         e.preventDefault(); e.stopPropagation()
         if (pending) return
         const fd = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter)
